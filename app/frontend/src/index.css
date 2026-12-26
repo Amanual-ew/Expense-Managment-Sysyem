@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   TradeEthiopia ETRMS — Design System
+   Deep navy primary, teal accent, neutral grays.
+   Per the SRS §7: "Deep navy blue as the primary color. White and light
+   gray backgrounds. Subtle teal or green accents."
+   ────────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Brand: deep navy */
+  --color-navy-50: #f0f4f8;
+  --color-navy-100: #d9e2ec;
+  --color-navy-200: #bcccdc;
+  --color-navy-300: #9fb3c8;
+  --color-navy-400: #829ab1;
+  --color-navy-500: #627d98;
+  --color-navy-600: #486581;
+  --color-navy-700: #334e68;
+  --color-navy-800: #243b53;
+  --color-navy-900: #102a43;
+  --color-navy-950: #0a1929;
+
+  /* Accent: teal */
+  --color-teal-50: #e6fffa;
+  --color-teal-100: #b2f5ea;
+  --color-teal-200: #81e6d9;
+  --color-teal-300: #4fd1c5;
+  --color-teal-400: #38b2ac;
+  --color-teal-500: #319795;
+  --color-teal-600: #2c7a7b;
+  --color-teal-700: #285e61;
+  --color-teal-800: #234e52;
+  --color-teal-900: #1d4044;
+
+  /* Semantic */
+  --color-success: #16a34a;
+  --color-success-50: #f0fdf4;
+  --color-warning: #d97706;
+  --color-warning-50: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-50: #fef2f2;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--color-navy-50);
+    color: var(--color-navy-900);
+  }
+
+  * {
+    border-color: var(--color-navy-100);
+  }
+}
+
+/* Custom scrollbar for the sidebar and tables */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-navy-200) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--color-navy-200);
+    border-radius: 3px;
+  }
+}

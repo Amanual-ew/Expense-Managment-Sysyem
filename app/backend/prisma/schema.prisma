@@ -1,0 +1,340 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  MANAGEMENT
+  FINANCE_OFFICER
+  RESOURCE_MANAGER
+  DEPARTMENT_MANAGER
+  EMPLOYEE
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CategoryType {
+  EXPENSE
+  ASSET
+}
+
+enum BudgetPeriod {
+  MONTHLY
+  ANNUAL
+}
+
+enum ExpenseStatus {
+  DRAFT
+  SUBMITTED
+  MANAGER_APPROVED
+  VERIFIED
+  PARTIALLY_PAID
+  PAID
+  REJECTED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CHEQUE
+  MOBILE_MONEY
+}
+
+enum ApprovalStep {
+  DEPARTMENT_MANAGER
+  MANAGEMENT
+  FINANCE
+}
+
+enum Decision {
+  APPROVED
+  REJECTED
+}
+
+enum AssetCondition {
+  NEW
+  GOOD
+  FAIR
+  POOR
+}
+
+enum AssetStatus {
+  AVAILABLE
+  ALLOCATED
+  IN_MAINTENANCE
+  DAMAGED
+  LOST
+  RETIRED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  FULFILLED
+  CANCELLED
+}
+
+enum RequestPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum MaintenanceStatus {
+  REQUESTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(EMPLOYEE)
+  isActive     Boolean  @default(true)
+  departmentId Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department         Department?       @relation("DepartmentMembers", fields: [departmentId], references: [id])
+  managedDepartments Department[]      @relation("DepartmentManager")
+  managedProjects    Project[]
+  expenses           Expense[]
+  approvals          Approval[]
+  payments           Payment[]
+  allocations        Allocation[]
+  resourceRequests   ResourceRequest[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+}
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  managerId Int?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  manager     User?        @relation("DepartmentManager", fields: [managerId], references: [id])
+  members     User[]       @relation("DepartmentMembers")
+  budgets     Budget[]
+  expenses    Expense[]
+  allocations Allocation[]
+}
+
+model Project {
+  id        Int           @id @default(autoincrement())
+  name      String        @unique
+  status    ProjectStatus @default(PLANNED)
+  managerId Int?
+  createdAt DateTime      @default(now())
+
+  manager     User?        @relation(fields: [managerId], references: [id])
+  budgets     Budget[]
+  expenses    Expense[]
+  allocations Allocation[]
+}
+
+model Category {
+  id   Int          @id @default(autoincrement())
+  name String
+  type CategoryType
+
+  expenses         Expense[]
+  assets           Asset[]
+  resourceRequests ResourceRequest[]
+
+  @@unique([name, type])
+}
+
+model Budget {
+  id           Int          @id @default(autoincrement())
+  departmentId Int?
+  projectId    Int?
+  period       BudgetPeriod
+  startDate    DateTime     @db.Date
+  endDate      DateTime     @db.Date
+  amount       Decimal      @db.Decimal(14, 2)
+  createdAt    DateTime     @default(now())
+
+  department Department? @relation(fields: [departmentId], references: [id])
+  project    Project?    @relation(fields: [projectId], references: [id])
+}
+
+model Expense {
+  id              Int            @id @default(autoincrement())
+  title           String
+  description     String?
+  amount          Decimal        @db.Decimal(14, 2)
+  expenseDate     DateTime       @db.Date
+  paymentMethod   PaymentMethod?
+  status          ExpenseStatus  @default(DRAFT)
+  isRecurring     Boolean        @default(false)
+  isReimbursement Boolean        @default(false)
+  userId          Int
+  departmentId    Int
+  projectId       Int?
+  categoryId      Int
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id])
+  department  Department   @relation(fields: [departmentId], references: [id])
+  project     Project?     @relation(fields: [projectId], references: [id])
+  category    Category     @relation(fields: [categoryId], references: [id])
+  attachments Attachment[]
+  approvals   Approval[]
+  payments    Payment[]
+
+  @@index([status])
+  @@index([departmentId, expenseDate])
+}
+
+model Attachment {
+  id         Int      @id @default(autoincrement())
+  expenseId  Int
+  fileName   String
+  filePath   String
+  mimeType   String
+  uploadedAt DateTime @default(now())
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+}
+
+model Approval {
+  id         Int          @id @default(autoincrement())
+  expenseId  Int
+  approverId Int
+  step       ApprovalStep
+  decision   Decision
+  comment    String?
+  decidedAt  DateTime     @default(now())
+
+  expense  Expense @relation(fields: [expenseId], references: [id])
+  approver User    @relation(fields: [approverId], references: [id])
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  expenseId Int
+  amount    Decimal       @db.Decimal(14, 2)
+  method    PaymentMethod
+  reference String?
+  paidById  Int
+  paidAt    DateTime      @default(now())
+
+  expense Expense @relation(fields: [expenseId], references: [id])
+  paidBy  User    @relation(fields: [paidById], references: [id])
+}
+
+model Asset {
+  id           Int            @id @default(autoincrement())
+  name         String
+  serialNumber String?        @unique
+  categoryId   Int
+  purchaseDate DateTime?      @db.Date
+  cost         Decimal?       @db.Decimal(14, 2)
+  condition    AssetCondition @default(NEW)
+  status       AssetStatus    @default(AVAILABLE)
+  createdAt    DateTime       @default(now())
+
+  category    Category      @relation(fields: [categoryId], references: [id])
+  allocations Allocation[]
+  maintenance Maintenance[]
+}
+
+model ResourceRequest {
+  id              Int             @id @default(autoincrement())
+  userId          Int
+  categoryId      Int
+  itemName        String
+  quantity        Int             @default(1)
+  priority        RequestPriority @default(NORMAL)
+  neededBy        DateTime?       @db.Date
+  specifications  String?
+  reason          String
+  status          RequestStatus   @default(PENDING)
+  comment         String?
+  createdAt       DateTime        @default(now())
+
+  user       User        @relation(fields: [userId], references: [id])
+  category   Category    @relation(fields: [categoryId], references: [id])
+  allocation Allocation?
+}
+
+model Allocation {
+  id           Int       @id @default(autoincrement())
+  assetId      Int
+  userId       Int?
+  departmentId Int?
+  projectId    Int?
+  requestId    Int?      @unique
+  assignedAt   DateTime  @default(now())
+  returnedAt   DateTime?
+
+  asset      Asset            @relation(fields: [assetId], references: [id])
+  user       User?            @relation(fields: [userId], references: [id])
+  department Department?      @relation(fields: [departmentId], references: [id])
+  project    Project?         @relation(fields: [projectId], references: [id])
+  request    ResourceRequest? @relation(fields: [requestId], references: [id])
+
+  @@index([assetId, returnedAt])
+}
+
+model Maintenance {
+  id            Int               @id @default(autoincrement())
+  assetId       Int
+  description   String
+  status        MaintenanceStatus @default(REQUESTED)
+  scheduledDate DateTime?         @db.Date
+  completedDate DateTime?         @db.Date
+  cost          Decimal?          @db.Decimal(14, 2)
+  createdAt     DateTime          @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  action    String
+  entity    String
+  entityId  Int?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  // Performance: the log grows without bound, so every access path must be
+  // indexed — newest-first browsing plus each filter column combined with the
+  // sort key to avoid full-table sorts on paginated queries.
+  @@index([createdAt(sort: Desc)])
+  @@index([entity, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}

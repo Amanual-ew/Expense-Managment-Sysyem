@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://smarttaskmanager-production-8b34a20f.up.railway.app/api/:path*"
+    }
+  ]
+}
